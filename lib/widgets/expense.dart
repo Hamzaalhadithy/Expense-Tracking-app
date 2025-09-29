@@ -1,3 +1,4 @@
+import 'package:expense_app/widgets/chart/chart.dart';
 import 'package:expense_app/widgets/expense/expenses_list.dart';
 import 'package:expense_app/models/expense.dart';
 import 'package:expense_app/widgets/new_expense.dart';
@@ -37,7 +38,35 @@ class _ExpensesState extends State<Expenses> {
 
 
   void openAddExpenseOverlay(){
-    showModalBottomSheet(context: context, builder: (ctx) => NewExpense());
+    showModalBottomSheet(context: context,isScrollControlled: true ,builder: (ctx) => NewExpense(onAddExpense: addExpnse,));
+  }
+
+  void addExpnse(Expense expense){
+    setState(() {
+      _list.add(expense);
+    });
+  }
+
+  void deleteExpense(Expense expense){
+    final index = _list.indexOf(expense);
+    setState(() {
+      _list.remove(expense);
+    });
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Expense deleted'),
+        duration: Duration(seconds: 3),
+        action: SnackBarAction(
+          label: 'Undo', 
+          onPressed: (){
+            setState(() {
+              _list.insert(index, expense);
+            });
+          },
+        ),
+      ),
+      );
   }
 
   @override
@@ -54,8 +83,8 @@ class _ExpensesState extends State<Expenses> {
       ),
       body: Column(
         children: [
-          Text('Chart here'),
-          Expanded(child: ExpensesList(expenses: _list)),
+          Chart(expenses: _list,),
+          Expanded(child: ExpensesList(expenses: _list, onDeleteExpense: deleteExpense)),
           ],
       ),
     );

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:expense_app/models/expense.dart';
 
 class NewExpense extends StatefulWidget{
+  const NewExpense({super.key, required this.onAddExpense});
+
+  final void Function(Expense expense) onAddExpense;
 
   @override
   State<NewExpense> createState(){
@@ -13,6 +16,7 @@ class NewExpenseState extends State<NewExpense>{
   final titleCont = TextEditingController();
   final amountCont = TextEditingController();
   DateTime? selectedDate;
+  Category selectedCategory = Category.leisure;
 
 
   void pickDate(){
@@ -23,11 +27,44 @@ class NewExpenseState extends State<NewExpense>{
       firstDate: firstDate,
       lastDate: now,
       currentDate: now,
+      initialDate: now,
     ).then((value){
       setState(() {
         selectedDate = value;
       });
     });
+  }
+
+  void saveExpenseData(){
+    final amount = double.tryParse(amountCont.text,);
+    final isAmountInvalid = amount == null || amount <= 0;
+    if( titleCont.text.trim().isEmpty || isAmountInvalid || selectedDate == null){
+      showDialog(context: context, builder: (ctx) => AlertDialog(
+        title: Text("Invalid Input"),
+        content: Text('Please make sure input is valid'),
+        actions: [
+          TextButton(
+            onPressed: (){
+              Navigator.pop(ctx);
+            },
+            child: Text("Okay"),
+          ),
+        ],
+      ));
+      return;
+    }
+
+    widget.onAddExpense(
+      Expense(
+        title: titleCont.text.trim(),
+        amount: amount,
+        date: selectedDate!,
+        category: selectedCategory,
+      ),
+    );
+
+    Navigator.pop(context);
+    
   }
 
   @override
@@ -41,7 +78,7 @@ class NewExpenseState extends State<NewExpense>{
   Widget build(BuildContext context){
 
     return Padding(
-      padding: EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 50, 16, 16),
       child: Column(
         children: [
           TextField(
@@ -81,6 +118,35 @@ class NewExpenseState extends State<NewExpense>{
           ),
         Row(
           children: [
+            DropdownButton(
+              value: selectedCategory,
+              items: Category.values.map((category){
+                return DropdownMenuItem(
+                  value: category,
+                  child: Row(
+                    children: [
+                      Icon(categoryIcons[category]),
+                      SizedBox(width: 5,),
+                      Text(
+                        category.name.toUpperCase(),
+                        style: TextStyle(
+                          color: Colors.black
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(), 
+              onChanged: (value){
+                if(value == null){
+                  return;
+                }
+                setState(() {
+                  selectedCategory = value;
+                });
+              },
+              ),
+            Spacer(),
             ElevatedButton(
               onPressed: (){
                 Navigator.pop(context);
@@ -92,10 +158,7 @@ class NewExpenseState extends State<NewExpense>{
             ),
             SizedBox(width: 10,),
             ElevatedButton(
-              onPressed: (){
-                print(titleCont.text);
-                print(amountCont.text);
-              },
+              onPressed: saveExpenseData,
               child: Icon(Icons.done),
             ),
           ]
